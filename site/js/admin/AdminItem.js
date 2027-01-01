@@ -109,9 +109,9 @@ export default function AdminItem({ id }) {
     </section>
 
     <div class="btn-row">
-      ${item.status === 'reserved' &&
-      html`<button class="btn" disabled=${busy} onClick=${markGone}>Mark as gone 👋</button>
-        <button class="btn ghost" disabled=${busy} onClick=${fellThrough}>Fell through</button>`}
+      ${(item.status === 'available' || item.status === 'reserved') &&
+      html`<button class="btn" disabled=${busy} onClick=${markGone}>Mark as gone 👋</button>`}
+      ${item.status === 'reserved' && html`<button class="btn ghost" disabled=${busy} onClick=${fellThrough}>Fell through</button>`}
       ${item.status === 'gone' &&
       html`<button class="btn ghost" disabled=${busy} onClick=${backToAvailable}>Undo: back to available</button>`}
       <a class="btn ghost" href=${href(`/admin/item/${item.id}/edit`)}>Edit</a>

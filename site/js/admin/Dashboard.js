@@ -10,6 +10,7 @@ export default function Dashboard() {
   const [items, setItems] = useState(null);
   const [requests, setRequests] = useState([]);
   const [error, setError] = useState('');
+  const [busyId, setBusyId] = useState(null);
 
   const load = useCallback(async () => {
     const [itemsRes, reqRes] = await Promise.all([
@@ -25,6 +26,20 @@ export default function Dashboard() {
     document.title = 'Admin · clear-out';
     load();
   }, [load]);
+
+  // Sold in person, no request needed. Same state as "Mark as gone" on the item page:
+  // status 'gone' + gone_at, which is what the "Can't go until" rule waits for.
+  const markGone = async (it) => {
+    setBusyId(it.id);
+    setError('');
+    const { error: err } = await supabase
+      .from('items')
+      .update({ status: 'gone', gone_at: new Date().toISOString() })
+      .eq('id', it.id);
+    setBusyId(null);
+    if (err) return setError(err.message);
+    await load();
+  };
 
   const pendingFor = (id) => requests.filter((r) => r.item_id === id && r.status === 'pending').length;
   const activeFor = (id) => requests.filter((r) => r.item_id === id && r.status !== 'declined').length;
@@ -63,24 +78,31 @@ export default function Dashboard() {
         const cover = sortedPhotos(it)[0];
         const pending = pendingFor(it.id);
         const total = activeFor(it.id);
+        const canMarkGone = it.status === 'available' || it.status === 'reserved';
         return html`<li key=${it.id}>
-          <a href=${href(`/admin/item/${it.id}`)} class=${`admin-row ${it.status}`}>
-            <div class="mini-thumb">
-              ${cover ? html`<img src=${photoUrl(cover.path)} alt="" loading="lazy" />` : html`<span>📦</span>`}
-            </div>
-            <div class="grow">
-              <strong>${it.title}</strong>
-              <${PriceBadge} item=${it} />
-            </div>
-            <div class="right">
-              <span class=${`pill ${it.status}`}>${STATUS_LABEL[it.status]}</span>
-              ${pending > 0
-                ? html`<span class="count new">${pending} new</span>`
-                : total > 0
-                  ? html`<span class="count">${total}</span>`
-                  : null}
-            </div>
-          </a>
+          <div class="admin-line">
+            <a href=${href(`/admin/item/${it.id}`)} class=${`admin-row ${it.status}`}>
+              <div class="mini-thumb">
+                ${cover ? html`<img src=${photoUrl(cover.path)} alt="" loading="lazy" />` : html`<span>📦</span>`}
+              </div>
+              <div class="grow">
+                <strong>${it.title}</strong>
+                <${PriceBadge} item=${it} />
+              </div>
+              <div class="right">
+                <span class=${`pill ${it.status}`}>${STATUS_LABEL[it.status]}</span>
+                ${pending > 0
+                  ? html`<span class="count new">${pending} new</span>`
+                  : total > 0
+                    ? html`<span class="count">${total}</span>`
+                    : null}
+              </div>
+            </a>
+            ${canMarkGone &&
+            html`<button class="btn ghost gone-quick" disabled=${busyId === it.id} onClick=${() => markGone(it)}>
+              Mark gone
+            </button>`}
+          </div>
         </li>`;
       })}
     </ul>
