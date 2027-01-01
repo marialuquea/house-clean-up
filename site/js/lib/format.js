@@ -50,4 +50,26 @@ export function itemLink(id) {
   return `${location.href.split('#')[0]}#/item/${id}`;
 }
 
+/**
+ * Items in `item.blocked_by` that still have to go before this one can be requested.
+ * A blocker stops blocking once it's gone, hidden or deleted. `byId` is a map of
+ * item id → item; a blocker that isn't in the map counts as gone.
+ */
+export function blockersStillHere(item, byId) {
+  return (item?.blocked_by ?? [])
+    .map((blockerId) => byId?.[blockerId])
+    .filter((blocker) => blocker && (blocker.status === 'available' || blocker.status === 'reserved'));
+}
+
+/** True while something this item waits on hasn't gone yet. */
+export function isBlocked(item, byId) {
+  return item?.status === 'available' && blockersStillHere(item, byId).length > 0;
+}
+
+/** "a, b and c" */
+export function listNames(names) {
+  if (names.length <= 1) return names[0] ?? '';
+  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+}
+
 export const digitsOnly = (s, max = 6) => s.replace(/\D/g, '').slice(0, max);
