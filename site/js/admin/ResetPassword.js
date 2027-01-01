@@ -75,7 +75,7 @@ export default function ResetPassword() {
       <section class="login" aria-live="polite">
         <h1>Password updated</h1>
         <p class="muted">Your admin password has been changed.</p>
-        <a class="btn big" href=${adminHref}>Go to admin</a>
+        <a class="btn" href=${adminHref}>Go to admin</a>
       </section>
     </div>`;
   }
@@ -105,7 +105,7 @@ export default function ResetPassword() {
           value=${confirmPassword} onInput=${(e) => setConfirmPassword(e.target.value)} disabled=${busy} />
       </div>
       ${error && html`<span class="err" role="alert">${error}</span>`}
-      <button class="btn big" disabled=${busy || password.length < 6 || password !== confirmPassword}>
+      <button class="btn" disabled=${busy || password.length < 6 || password !== confirmPassword}>
         ${busy ? 'Updating…' : 'Update password'}
       </button>
     </form>
