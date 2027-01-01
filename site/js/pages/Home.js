@@ -36,7 +36,8 @@ export default function Home() {
   } else if (!items.some((i) => i.status !== 'gone')) {
     body = html`<div class="empty">All gone! Thanks everyone 💛</div>`;
   } else {
-    body = html`<div class="grid">${items.map((it) => html`<${ItemCard} key=${it.id} item=${it} />`)}</div>`;
+    const byId = Object.fromEntries(items.map((it) => [it.id, it]));
+    body = html`<div class="grid">${items.map((it) => html`<${ItemCard} key=${it.id} item=${it} byId=${byId} />`)}</div>`;
   }
 
   return html`<div class="wrap">

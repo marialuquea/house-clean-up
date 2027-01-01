@@ -16,6 +16,7 @@ function ctaLabel(item) {
 
 export default function ItemPage({ id }) {
   const [item, setItem] = useState(undefined); // undefined = loading, null = not found
+  const [blockers, setBlockers] = useState([]);
   const [stats, setStats] = useState(null);
   const [error, setError] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -30,6 +31,12 @@ export default function ItemPage({ id }) {
     if (itemRes.error) return setError(true);
     setItem(itemRes.data ?? null);
     setStats(Array.isArray(statsRes.data) ? statsRes.data[0] ?? null : null);
+
+    // Things this one is waiting on: it can't be requested until they're gone.
+    const blockerIds = itemRes.data?.blocked_by ?? [];
+    if (!blockerIds.length) return setBlockers([]);
+    const { data } = await supabase.from('items').select('id, title, status').in('id', blockerIds);
+    setBlockers(data ?? []);
   }, [id]);
 
   useEffect(() => {
@@ -75,6 +82,8 @@ export default function ItemPage({ id }) {
 
   const gone = item.status === 'gone';
   const count = stats?.request_count ?? 0;
+  const waitingOn = blockers.filter((b) => b.status === 'available' || b.status === 'reserved');
+  const locked = item.status === 'available' && waitingOn.length > 0;
 
   return html`<div class="wrap">
     ${back}
@@ -90,6 +99,13 @@ export default function ItemPage({ id }) {
           Reserved for someone, but plans change. Join the backup list and I'll message you if it falls through.
         </div>`}
 
+        ${locked &&
+        html`<div class="banner soon">
+          <strong>Available soon</strong>
+          It frees up once ${waitingOn.length === 1 ? 'this is' : 'these are'} gone:
+          ${waitingOn.map((b) => b.title).join(', ')}.
+        </div>`}
+
         ${!gone && item.mode === 'offers' &&
         html`<p class="stat">
           ${stats?.top_offer
@@ -102,7 +118,7 @@ export default function ItemPage({ id }) {
         ${item.description && html`<p class="desc">${item.description}</p>`}
 
         <div class="actions">
-          ${!gone && html`<button class="btn big" onClick=${() => setSheetOpen(true)}>${ctaLabel(item)}</button>`}
+          ${!gone && !locked && html`<button class="btn big" onClick=${() => setSheetOpen(true)}>${ctaLabel(item)}</button>`}
           <button class="btn ghost" onClick=${share}>${copied ? 'Link copied ✓' : 'Share'}</button>
         </div>
       </div>
