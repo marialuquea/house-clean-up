@@ -171,6 +171,13 @@ code { background: var(--line); padding: 1px 5px; border-radius: 4px; }
 .admin-row .grow, .admin-item-head .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
 .admin-row strong { overflow-wrap: anywhere; }
 .admin-row .right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.admin-line { display: flex; align-items: center; gap: 8px; }
+.admin-line .admin-row { flex: 1 1 auto; min-width: 0; }
+.gone-quick { flex: 0 0 auto; min-height: 40px; padding: 8px 14px; font-size: .9rem; }
+@media (max-width: 480px) {
+  .admin-line { flex-direction: column; align-items: stretch; }
+  .admin-line .gone-quick { align-self: flex-end; }
+}
 .mini-thumb { width: 56px; height: 56px; border-radius: 10px; overflow: hidden; background: var(--accent-soft); display: grid; place-items: center; flex: 0 0 auto; font-size: 1.5rem; }
 .mini-thumb.big { width: 88px; height: 88px; }
 .mini-thumb img { width: 100%; height: 100%; object-fit: cover; }
