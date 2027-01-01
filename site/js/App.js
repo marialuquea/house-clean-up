@@ -4,12 +4,14 @@ import { navigate, usePath } from './router.js';
 import Home from './pages/Home.js';
 import ItemPage from './pages/ItemPage.js';
 import AdminRoutes from './admin/AdminRoutes.js';
+import ResetPassword from './admin/ResetPassword.js';
 
 export default function App() {
   const path = usePath();
+  const isReset = new URLSearchParams(location.search).get('reset') === '1';
   const itemMatch = path.match(/^\/item\/([^/]+)$/);
   const isAdmin = path === '/admin' || path.startsWith('/admin/');
-  const known = path === '/' || itemMatch || isAdmin;
+  const known = isReset || path === '/' || itemMatch || isAdmin;
 
   useEffect(() => {
     if (!known) navigate('/');
@@ -22,6 +24,7 @@ export default function App() {
       </div>
     </div>`;
   }
+  if (isReset) return html`<${ResetPassword} />`;
   if (itemMatch) return html`<${ItemPage} key=${itemMatch[1]} id=${decodeURIComponent(itemMatch[1])} />`;
   if (isAdmin) return html`<${AdminRoutes} path=${path} />`;
   return html`<${Home} />`;
