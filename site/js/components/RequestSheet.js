@@ -75,9 +75,11 @@ export default function RequestSheet({ item, onClose }) {
     setBusy(false);
     if (error) {
       setSubmitError(
-        error.message.includes('no longer available')
-          ? "Ah, this one's just gone. Have a look at the rest!"
-          : "Couldn't send that. Check your connection and try again.",
+        error.message.includes('not available yet')
+          ? "This one isn't available just yet. Have a look at the rest!"
+          : error.message.includes('no longer available')
+            ? "Ah, this one's just gone. Have a look at the rest!"
+            : "Couldn't send that. Check your connection and try again.",
       );
       return;
     }
