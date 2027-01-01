@@ -102,8 +102,9 @@ export default function ItemPage({ id }) {
         ${locked &&
         html`<div class="banner soon">
           <strong>Available soon</strong>
-          It frees up once ${waitingOn.length === 1 ? 'this is' : 'these are'} gone:
-          ${waitingOn.map((b) => b.title).join(', ')}.
+          ${`It frees up once ${waitingOn.length === 1 ? 'this is' : 'these are'} gone: ${waitingOn
+            .map((b) => b.title)
+            .join(', ')}.`}
         </div>`}
 
         ${!gone && item.mode === 'offers' &&
