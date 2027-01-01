@@ -21,6 +21,7 @@ function sortRequests(item, reqs) {
 
 export default function AdminItem({ id }) {
   const [item, setItem] = useState(undefined);
+  const [blockers, setBlockers] = useState([]);
   const [requests, setRequests] = useState([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -35,6 +36,11 @@ export default function AdminItem({ id }) {
     setItem(itemRes.data ?? null);
     setRequests(reqRes.data);
     setFinals(Object.fromEntries(reqRes.data.map((r) => [r.id, r.final_amount != null ? String(r.final_amount) : ''])));
+
+    const blockerIds = itemRes.data?.blocked_by ?? [];
+    if (!blockerIds.length) return setBlockers([]);
+    const { data } = await supabase.from('items').select('id, title, status').in('id', blockerIds);
+    setBlockers(data ?? []);
   }, [id]);
 
   useEffect(() => {
@@ -95,6 +101,10 @@ export default function AdminItem({ id }) {
         <h1>${item.title}</h1>
         <${PriceBadge} item=${item} />
         <span class=${`pill ${item.status}`}>${item.status}</span>
+        ${blockers.length > 0 &&
+        html`<span class="req-meta">
+          🔒 Waiting on ${blockers.map((b) => (b.status === 'gone' ? `${b.title} (gone)` : b.title)).join(', ')}
+        </span>`}
       </div>
     </section>
 

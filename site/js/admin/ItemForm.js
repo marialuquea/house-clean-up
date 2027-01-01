@@ -30,6 +30,8 @@ export default function ItemForm({ id }) {
   const [showDesc, setShowDesc] = useState(false);
   const [slots, setSlots] = useState([]);
   const [removedPaths, setRemovedPaths] = useState([]);
+  const [blockedBy, setBlockedBy] = useState([]);
+  const [allItems, setAllItems] = useState([]);
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -38,6 +40,15 @@ export default function ItemForm({ id }) {
   const fileInput = useRef(null);
   const slotsRef = useRef(slots);
   slotsRef.current = slots;
+
+  // Other listings, so she can say what this one has to wait for
+  useEffect(() => {
+    supabase
+      .from('items')
+      .select('id, title, status')
+      .order('created_at')
+      .then(({ data }) => setAllItems(data ?? []));
+  }, []);
 
   // Load existing item when editing
   useEffect(() => {
@@ -56,6 +67,7 @@ export default function ItemForm({ id }) {
         setDescription(data.description ?? '');
         setShowDesc(Boolean(data.description));
         setSlots(sortedPhotos(data).map((p) => ({ key: uid(), kind: 'existing', path: p.path })));
+        setBlockedBy(data.blocked_by ?? []);
         setLoaded(true);
       });
   }, [id]);
@@ -119,6 +131,7 @@ export default function ItemForm({ id }) {
     setShowDesc(false);
     setSlots([]);
     setRemovedPaths([]);
+    setBlockedBy([]);
     setErrors({});
     setFormError('');
     newItemId.current = null;
@@ -167,6 +180,7 @@ export default function ItemForm({ id }) {
       asking_price: mode === 'free' ? null : toInt(asking),
       original_price: toInt(original),
       description: description.trim() || null,
+      blocked_by: blockedBy,
     };
     const { error: itemErr } = editing
       ? await supabase.from('items').update(row).eq('id', itemId)
@@ -204,6 +218,7 @@ export default function ItemForm({ id }) {
 
   const newSlots = slots.filter((s) => s.kind === 'new');
   const uploadedCount = newSlots.filter((s) => s.status === 'done').length;
+  const blockerChoices = allItems.filter((it) => it.id !== id);
 
   if (!loaded) return html`<div class="wrap narrow"><div class="empty">${formError || 'Loading…'}</div></div>`;
 
@@ -277,6 +292,24 @@ export default function ItemForm({ id }) {
             ${originalField}
           </div>`
         : originalField}
+
+      ${blockerChoices.length > 0 &&
+      html`<div class="field">
+        <span class="label">Can't go until <span class="help">(optional)</span></span>
+        <div class="pick-list">
+          ${blockerChoices.map((it) => {
+            const on = blockedBy.includes(it.id);
+            return html`<button key=${it.id} type="button" class=${`pick ${on ? 'on' : ''}`} aria-pressed=${on}
+              onClick=${() => setBlockedBy(on ? blockedBy.filter((x) => x !== it.id) : [...blockedBy, it.id])}>
+              ${it.title}${it.status === 'gone' ? ' (gone)' : ''}
+            </button>`;
+          })}
+        </div>
+        <span class="help">
+          People can't request this one while any of these are still listed as available or reserved. Handy when
+          something's sitting on it.
+        </span>
+      </div>`}
 
       ${showDesc
         ? html`<div class="field">
