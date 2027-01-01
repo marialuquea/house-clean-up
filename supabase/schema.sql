@@ -22,6 +22,8 @@ create table if not exists public.items (
   created_at timestamptz not null default now(),
   gone_at timestamptz,
   sort_order int not null default 0,
+  -- Item ids that have to be gone before this one can be requested
+  blocked_by uuid[] not null default '{}',
   constraint items_fixed_needs_price check (mode <> 'fixed' or asking_price > 0),
   constraint items_free_no_price check (mode <> 'free' or asking_price is null)
 );
@@ -54,9 +56,13 @@ create index if not exists requests_item_id_idx on public.requests(item_id);
 alter table public.requests
   add column if not exists pickup_dates date[] not null default '{}';
 
+alter table public.items
+  add column if not exists blocked_by uuid[] not null default '{}';
+
 -- ---------------------------------------------------------------------------
 -- Request validation trigger
 --  * rejects requests on gone/hidden items
+--  * rejects requests on items still waiting for their blockers to go
 --  * amount: required >0 for offers, = asking price for fixed, null for free
 --  * new requests on a reserved item land as 'backup'
 --  * buyers can't set status, final_amount or created_at
@@ -73,6 +79,15 @@ begin
   select * into it from public.items where id = new.item_id;
   if not found or it.status in ('gone', 'hidden') then
     raise exception 'This item is no longer available' using errcode = 'P0001';
+  end if;
+
+  -- The sale order rule: nothing can be requested while something it waits on is still here.
+  if exists (
+    select 1 from public.items b
+     where b.id = any (it.blocked_by)
+       and b.status in ('available', 'reserved')
+  ) then
+    raise exception 'This item is not available yet' using errcode = 'P0001';
   end if;
 
   if it.mode = 'offers' then
